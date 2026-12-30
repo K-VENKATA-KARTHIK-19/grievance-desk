@@ -1,0 +1,170 @@
+<div class="page">
+  <header class="header">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="16" y2="13"/>
+          <line x1="8" y1="17" x2="13" y2="17"/>
+        </svg>
+      </span>
+      <div>
+        <h1>Document Q&amp;A</h1>
+        <p class="subtitle">Upload a document and search it for the answers you need.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Step 1: Upload -->
+    <section class="card" aria-labelledby="step-upload">
+      <div class="card-header">
+        <span class="step-badge" aria-hidden="true">1</span>
+        <div>
+          <h2 id="step-upload">Upload a file</h2>
+          <p class="hint">Supported formats: .txt, .md, .pdf, .docx</p>
+        </div>
+      </div>
+
+      <label class="dropzone" [class.dropzone-filled]="selectedFile()">
+        <input
+          #fileInput
+          type="file"
+          class="visually-hidden"
+          accept=".txt,.md,.pdf,.docx,.xlsx"
+          (change)="onFileSelected($event)"
+        />
+        @if (selectedFile(); as file) {
+          <span class="dropzone-title">{{ file.name }}</span>
+          <span class="dropzone-sub">{{ formatSize(file.size) }} · Click to change</span>
+        } @else {
+          <span class="dropzone-title">Choose a file</span>
+          <span class="dropzone-sub">Click here to browse your device</span>
+        }
+      </label>
+
+      <button
+        type="button"
+        class="btn btn-primary btn-block"
+        (click)="upload()"
+        [disabled]="!selectedFile() || loading()"
+      >
+        Upload
+      </button>
+    </section>
+
+    <!-- Step 2: Select -->
+    <section class="card" aria-labelledby="step-select">
+      <div class="card-header">
+        <span class="step-badge" aria-hidden="true">2</span>
+        <div>
+          <h2 id="step-select">Choose a document</h2>
+          <p class="hint">Pick one of your uploaded files to search.</p>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="visually-hidden">Document</span>
+        <select
+          class="input"
+          [ngModel]="selectedId()"
+          (ngModelChange)="selectedId.set($event)"
+        >
+          <option [ngValue]="null">-- Select a document --</option>
+          @for (doc of documents(); track doc.id) {
+            <option [ngValue]="doc.id">{{ doc.fileName }}</option>
+          }
+        </select>
+      </label>
+
+      @if (!documents().length) {
+        <p class="empty-note">No documents yet. Upload one to get started.</p>
+      }
+    </section>
+
+    <!-- Step 3: Ask -->
+    <section class="card card-wide" aria-labelledby="step-ask">
+      <div class="card-header">
+        <span class="step-badge" aria-hidden="true">3</span>
+        <div>
+          <h2 id="step-ask">Ask a question</h2>
+          <p class="hint">Press Ctrl + Enter (or ⌘ + Enter) to search quickly.</p>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="visually-hidden">Your question</span>
+        <textarea
+          class="input textarea"
+          rows="3"
+          placeholder="e.g. What does the report say about revenue?"
+          [ngModel]="prompt()"
+          (ngModelChange)="prompt.set($event)"
+          (keydown.control.enter)="ask()"
+          (keydown.meta.enter)="ask()"
+        ></textarea>
+      </label>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="ask()"
+        [disabled]="!selectedId() || !prompt().trim() || loading()"
+      >
+        Search
+      </button>
+    </section>
+
+    <!-- Status -->
+    @if (loading() || message()) {
+      <div class="status-area" aria-live="polite">
+        @if (loading()) {
+          <div class="loading">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Working on it…</span>
+          </div>
+        }
+
+        @if (message(); as msg) {
+          <div
+            class="alert"
+            role="status"
+            [class.alert-info]="messageType() === 'info'"
+            [class.alert-success]="messageType() === 'success'"
+            [class.alert-error]="messageType() === 'error'"
+          >
+            {{ msg }}
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Results -->
+    @if (results().length) {
+      <section class="card card-wide" aria-labelledby="results-title">
+        <div class="card-header">
+          <div>
+            <h2 id="results-title">Relevant passages</h2>
+            <p class="hint">
+              {{ results().length }} {{ results().length === 1 ? 'match' : 'matches' }} found
+            </p>
+          </div>
+        </div>
+
+        <ul class="passages">
+          @for (p of results(); track $index; let i = $index) {
+            <li class="passage">
+              <div class="passage-meta">
+                <span class="passage-rank">#{{ i + 1 }}</span>
+                <span>Match score: {{ p.score }}</span>
+              </div>
+              <p class="passage-text">{{ p.text }}</p>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </main>
+</div>

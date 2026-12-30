@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pyodbc
+scikit-learn
+pymupdf
+python-docx
+openpyxl
+python-multipart
+pypdf
